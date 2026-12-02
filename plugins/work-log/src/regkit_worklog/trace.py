@@ -1,0 +1,131 @@
+"""Trace each requirement of an app to its tests and eval thresholds, and write the AC report.
+
+Tests carry `@pytest.mark.req("R-M3")` (or `pytestmark = pytest.mark.req(...)`). The eval thresholds
+file carries `req: R-M5`. The eval results file holds a table with the header
+`| Metric | Req | Target | Value | Status |`; the last cell is PASS, FAIL, REPORT or NO DATA.
+Status per requirement: traced, not built, no threshold, eval not run, eval no data, eval failed, demo only.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+from regkit_worklog.config import Config
+
+REQ_MARK = re.compile(r"""req\(\s*["']([A-Z]+-[A-Z]*\d*)["']""")
+EVAL_REQ = re.compile(r"\breq:\s*\[?([A-Z0-9, -]+)\]?")
+SKIP = {".venv", "node_modules", "__pycache__"}
+RESULTS_HEADER = "| Metric | Req | Target | Value | Status |"
+OPEN = {"not built", "no threshold"}
+
+
+@dataclass(frozen=True)
+class Requirement:
+    id: str
+    text: str
+    verify: str
+
+
+def requirements(cfg: Config, app: str) -> list[Requirement]:
+    row = re.compile(rf"^\|\s*({cfg.ref_core})\s*\|(.+)\|\s*([a-z +]+)\s*\|\s*$")
+    path = cfg.path("requirements", app)
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
+        m = row.match(line)
+        if m:
+            cells = [c.strip() for c in m.group(2).split("|")]
+            out.append(Requirement(m.group(1), cells[0], m.group(3).strip()))
+    return out
+
+
+def tests_by_req(app_dir: Path) -> dict[str, list[str]]:
+    found: dict[str, list[str]] = {}
+    for p in sorted(app_dir.rglob("*.py")):
+        if SKIP & set(p.relative_to(app_dir).parts) or not (p.name.startswith("test_") or p.name.endswith("_test.py")):
+            continue
+        for rid in REQ_MARK.findall(p.read_text(encoding="utf-8")):
+            found.setdefault(rid, []).append(str(p.relative_to(app_dir)))
+    return found
+
+
+def evals_by_req(path: Path) -> set[str]:
+    if not path.is_file():
+        return set()
+    ids: set[str] = set()
+    for group in EVAL_REQ.findall(path.read_text(encoding="utf-8")):
+        ids.update(x.strip() for x in group.split(",") if x.strip())
+    return ids
+
+
+def eval_results(path: Path) -> dict[str, list[str]] | None:
+    """Requirement id -> threshold statuses from the results table; None when no results file exists."""
+    if not path.is_file():
+        return None
+    found: dict[str, list[str]] = {}
+    in_table = False
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip() == RESULTS_HEADER:
+            in_table = True
+        elif in_table and line.startswith("|") and not line.startswith("|---"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            for rid in (r.strip() for r in cells[1].split(",")):
+                found.setdefault(rid, []).append(cells[-1])
+        elif in_table and not line.startswith("|"):
+            in_table = False
+    return found
+
+
+def _eval_state(req_id: str, evals: set[str], results: dict[str, list[str]] | None) -> str:
+    if req_id not in evals:
+        return "no threshold"
+    marks = (results or {}).get(req_id, [])
+    if not marks:
+        return "eval not run"
+    if "FAIL" in marks:
+        return "eval failed"
+    return "eval no data" if "NO DATA" in marks else "traced"
+
+
+def status(req: Requirement, tests: list[str], evals: set[str], results: dict[str, list[str]] | None) -> str:
+    """A test+eval requirement is traced only with a test and eval thresholds that all have data and pass."""
+    if req.verify == "demo":
+        return "demo only"
+    needs_test, needs_eval = "test" in req.verify, "eval" in req.verify
+    if needs_test and not tests:
+        return "not built"
+    if not needs_eval:
+        return "traced"
+    state = _eval_state(req.id, evals, results)
+    return "not built" if state == "no threshold" and not tests else state
+
+
+@dataclass(frozen=True)
+class Trace:
+    text: str
+    musts: int
+    open_musts: int
+    evals_not_run: int = 0
+    traced_musts: int = 0
+
+
+def report(cfg: Config, app: str) -> Trace:
+    tests, evals = tests_by_req(cfg.root / app), evals_by_req(cfg.path("thresholds", app))
+    results = eval_results(cfg.path("eval_results", app))
+    rows = ["| ID | Verify | Tests | Eval | Status |", "|---|---|---|---|---|"]
+    marker = str(cfg.values["must_marker"])
+    musts = open_musts = not_run = traced = 0
+    for r in requirements(cfg, app):
+        st = status(r, tests.get(r.id, []), evals, results)
+        is_must = marker in r.id
+        musts += is_must
+        open_musts += is_must and st in OPEN
+        not_run += st == "eval not run"
+        traced += is_must and st == "traced"
+        rows.append(f"| {r.id} | {r.verify} | {len(tests.get(r.id, []))} | {'yes' if r.id in evals else '-'} | {st} |")
+    head = (
+        f"# AC report: {app}\n\nGenerated by `regkit-worklog trace --app {app}`. "
+        f"Musts not built or without a threshold: {open_musts}. Requirements with eval not run: {not_run}.\n\n"
+    )
+    return Trace(head + "\n".join(rows) + "\n", musts, open_musts, not_run, traced)

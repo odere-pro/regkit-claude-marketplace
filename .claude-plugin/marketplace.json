@@ -1,0 +1,33 @@
+{
+  "name": "regkit-claude-marketplace",
+  "owner": {
+    "name": "odere"
+  },
+  "description": "Plugins for regulated health-software work with AI: PII guards, regulation checks, house rules, and an AI work log.",
+  "plugins": [
+    {
+      "name": "pii-guard",
+      "source": "./plugins/pii-guard",
+      "description": "Stops personal data before it reaches the model: prompt, write, read and output guards, and a counts-only repo scan.",
+      "version": "0.1.0"
+    },
+    {
+      "name": "reg-check",
+      "source": "./plugins/reg-check",
+      "description": "One skill per regulation: GDPR, Swedish patient data, MDR, AI Act, EHDS, NIS2. A code checker reports PASS, FAIL or REVIEW per rule, with file and line.",
+      "version": "0.1.0"
+    },
+    {
+      "name": "house-rules",
+      "source": "./plugins/house-rules",
+      "description": "Standing rules for work with AI: code before model, outcome tests, determinism, Simplified Technical English. Injected at session start and enforced by lints.",
+      "version": "0.1.0"
+    },
+    {
+      "name": "work-log",
+      "source": "./plugins/work-log",
+      "description": "Keeps an AI work log and hours from session activity, traced to requirement ids.",
+      "version": "0.1.0"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "reg-check",
+  "version": "0.1.0",
+  "description": "One skill per regulation: GDPR, Swedish patient data, MDR, AI Act, EHDS, NIS2. A code checker reports PASS, FAIL or REVIEW per rule, with file and line.",
+  "license": "UNLICENSED",
+  "dependencies": [
+    "pii-guard"
+  ],
+  "author": {
+    "name": "odere"
+  }
+}

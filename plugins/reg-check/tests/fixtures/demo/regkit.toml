@@ -1,0 +1,11 @@
+[project]
+apps = ["app"]
+
+[regcheck]
+code_dirs = ["demo_gate"]
+gateway_factory = "demo_gate/factory.py"
+gateway_client = "demo_gate/client.py"
+tracing = "demo_gate/tracing.py"
+audit = "demo_gate/audit.py"
+models = "models.yaml"
+models_loader = "demo_gate.models:load"

@@ -1,0 +1,12 @@
+{
+  "name": "work-log",
+  "version": "0.1.0",
+  "description": "Keeps an AI work log and hours from session activity, traced to requirement ids.",
+  "license": "UNLICENSED",
+  "dependencies": [
+    "pii-guard"
+  ],
+  "author": {
+    "name": "odere"
+  }
+}

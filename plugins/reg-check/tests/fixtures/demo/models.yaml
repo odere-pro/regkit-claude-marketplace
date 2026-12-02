@@ -1,0 +1,2 @@
+routes:
+  local: {base_url: "http://localhost:11434/v1", zdr: true}

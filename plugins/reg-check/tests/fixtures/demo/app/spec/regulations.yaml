@@ -1,0 +1,12 @@
+schema: case-regulations
+version: 1
+app: app
+intended_purpose: Lists missing elements in a draft form. It does not suggest diagnoses or treatment.
+medical_purpose: false
+regulations:
+  - {id: gdpr, level: direct, why: health data, met_by: [A-M1]}
+  - {id: pdl, level: direct, why: patient records, met_by: [A-M1]}
+  - {id: mdr, level: scope-guard, why: stays administrative, met_by: [A-M1]}
+  - {id: ai-act, level: direct, why: AI output shown, met_by: [A-M1]}
+  - {id: ehds, level: indirect, why: inside an EHR, met_by: [A-M1]}
+  - {id: nis2, level: indirect, why: supplier, met_by: [A-M1]}

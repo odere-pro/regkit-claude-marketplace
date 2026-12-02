@@ -1,0 +1,9 @@
+{
+  "name": "house-rules",
+  "version": "0.1.0",
+  "description": "Standing rules for work with AI: code before model, outcome tests, determinism, Simplified Technical English. Injected at session start and enforced by lints.",
+  "license": "UNLICENSED",
+  "author": {
+    "name": "odere"
+  }
+}

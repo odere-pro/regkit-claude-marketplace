@@ -1,0 +1,98 @@
+[project]
+name = "regkit"
+version = "0.1.0"
+description = "Python side of the regkit plugins: PII policy and scan, regulation checks, house lints, AI work log."
+requires-python = ">=3.11"
+dependencies = ["pyyaml>=6.0", "pydantic>=2.10"]
+
+[project.scripts]
+regkit-pii-scan = "regkit_privacy.scan:main"
+regkit-regcheck = "regkit_regcheck.__main__:main"
+regkit-worklog = "regkit_worklog.__main__:main"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = [
+  "plugins/pii-guard/src/regkit_config",
+  "plugins/pii-guard/src/regkit_privacy",
+  "plugins/reg-check/src/regkit_regcheck",
+  "plugins/house-rules/src/regkit_lints",
+  "plugins/work-log/src/regkit_worklog",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=9.2",
+  "pytest-cov>=7.1",
+  "pytest-xdist>=3.8",
+  "pytest-socket>=0.8",
+  "ruff>=0.17",
+  "mypy>=2.0",
+  "types-PyYAML>=6.0",
+  "mutmut>=3.9.0",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "S", "RUF", "C901", "BLE001"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.isort]
+known-first-party = ["regkit_config", "regkit_privacy", "regkit_regcheck", "regkit_lints", "regkit_worklog", "hooklib"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/test_*.py" = ["S101", "S105", "S106", "S603", "S607"]
+"**/*_test.py" = ["S101", "S603", "S607"]
+"plugins/**/scripts/**" = ["S603", "S607"]
+"plugins/**/src/**" = ["S603", "S607"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["plugins"]
+explicit_package_bases = true
+mypy_path = [
+  "plugins/pii-guard/src",
+  "plugins/reg-check/src",
+  "plugins/house-rules/src",
+  "plugins/work-log/src",
+]
+exclude = ["/evals/", "/fixtures/", "/mutants/"]
+
+[[tool.mypy.overrides]]
+module = ["hooklib", "prompt_pii_guard", "pii_guard", "read_pii_guard", "output_pii_alert", "session_rules", "activity"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["plugins", "tests"]
+norecursedirs = [".*", "build", "dist", "venv", "node_modules", "__pycache__", "mutants"]
+python_files = ["test_*.py", "*_test.py"]
+addopts = "--strict-markers -m 'not claude' -p no:cacheprovider --import-mode=importlib"
+pythonpath = [
+  "plugins/pii-guard/src",
+  "plugins/reg-check/src",
+  "plugins/house-rules/src",
+  "plugins/work-log/src",
+]
+markers = [
+  "claude: runs the real claude CLI; opt-in with make test-claude",
+  "req(id): the requirement id this test verifies",
+]
+
+[tool.coverage.run]
+source = ["plugins"]
+branch = true
+omit = ["*/test_*.py", "*/*_test.py", "*/mutants/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+

@@ -1,0 +1,15 @@
+{
+  "name": "pii-guard",
+  "version": "0.1.0",
+  "description": "Stops personal data before it reaches the model: prompt, write, read and output guards, and a counts-only repo scan.",
+  "license": "UNLICENSED",
+  "keywords": [
+    "privacy",
+    "pii",
+    "gdpr",
+    "hooks"
+  ],
+  "author": {
+    "name": "odere"
+  }
+}

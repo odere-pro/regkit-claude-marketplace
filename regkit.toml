@@ -1,0 +1,6 @@
+# regkit settings for this marketplace repo itself (it has no apps).
+[project]
+apps = []
+
+[lints]
+skip = ["evals", "fixtures", ".uv-cache"]
